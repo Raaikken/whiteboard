@@ -1,0 +1,8 @@
+# Override: send container logs to journald (recommended on the Pi; avoids json-file writes).
+#   docker compose -f compose.yaml -f compose.journald.yaml up -d
+#   journalctl CONTAINER_NAME=whiteboard-whiteboard-1 -f
+services:
+  whiteboard:
+    logging:
+      driver: journald
+      options: !reset {}

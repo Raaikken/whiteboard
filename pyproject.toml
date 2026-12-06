@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whiteboard"
+version = "0.1.0"
+description = "Real-time collaborative whiteboard for the LAN, served from a Raspberry Pi"
+readme = "README.md"
+license = "MIT-0"
+requires-python = ">=3.11"
+# Loose ranges here; exact pins live in requirements.txt (docs/adr/0008).
+dependencies = [
+    "flask>=3.1,<4",
+    "flask-socketio>=5.7,<6",
+    "simple-websocket>=1.1,<2",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+whiteboard = ["static/**/*", "templates/**/*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+# Design docs contain illustrative snippets; keep them as written.
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

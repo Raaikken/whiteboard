@@ -1,0 +1,44 @@
+# Shared whiteboard (docs/design/10-deployment-pi.md). Install steps: deploy/README.md.
+[Unit]
+Description=Shared whiteboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=whiteboard
+Group=whiteboard
+WorkingDirectory=/opt/whiteboard
+# SECRET_KEY, WHITEBOARD_PORT, WHITEBOARD_HOST, WHITEBOARD_LOG_LEVEL (optional file).
+EnvironmentFile=-/etc/whiteboard.env
+Environment=WHITEBOARD_DB=/var/lib/whiteboard/whiteboard.db
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/whiteboard/.venv/bin/python -m whiteboard
+Restart=on-failure
+RestartSec=2
+# Back off when it keeps failing: 2 s growing to 60 s over 5 restarts (systemd 254+).
+RestartSteps=5
+RestartMaxDelaySec=60
+# SIGTERM runs the final flush to SQLite; give it time before SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# Creates /var/lib/whiteboard owned by the service user.
+StateDirectory=whiteboard
+StateDirectoryMode=0750
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

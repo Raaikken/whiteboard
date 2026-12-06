@@ -1,0 +1,43 @@
+# Optional container setup (docs/adr/0009). systemd on the bare Pi remains the default.
+#   docker compose up -d --build          # run the server
+#   docker compose run --rm test          # ruff + pytest in a clean image
+# On the Pi, send logs to journald instead of json-file:
+#   docker compose -f compose.yaml -f compose.journald.yaml up -d
+name: whiteboard
+
+services:
+  whiteboard:
+    build:
+      context: .
+      target: base
+    image: whiteboard:latest
+    ports:
+      - "${WHITEBOARD_PORT:-5000}:5000"
+    environment:
+      # Empty SECRET_KEY → app generates a random one per start (see docs/design/10).
+      SECRET_KEY: ${SECRET_KEY:-}
+      WHITEBOARD_DB: /data/whiteboard.db
+      WHITEBOARD_PORT: "5000"
+    volumes:
+      - whiteboard-data:/data
+    restart: unless-stopped
+    stop_grace_period: 15s   # time for the shutdown flush
+    mem_limit: 400m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    # Single process by design (docs/adr/0002): never scale this service.
+
+  test:
+    build:
+      context: .
+      target: test
+    image: whiteboard:test
+    profiles: [test]
+    environment:
+      SECRET_KEY: test
+
+volumes:
+  whiteboard-data:

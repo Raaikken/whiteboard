@@ -1,0 +1,5 @@
+# Dev/test deps, exact pins.
+pytest==9.2.0
+ruff==0.17.6
+# Socket.IO client for the load test (docs/design/11-testing.md).
+python-socketio[client]==5.19.0

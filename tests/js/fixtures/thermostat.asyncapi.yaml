@@ -1,0 +1,78 @@
+# Hand-written AsyncAPI 3.0 document for the import tests (docs/design/15-asyncapi.md).
+asyncapi: 3.0.0
+info:
+  title: Thermostat
+  version: 0.3.0
+defaultContentType: application/json
+channels:
+  temperature:
+    address: home/{room}/temperature
+    messages:
+      reading:
+        $ref: '#/components/messages/reading'
+  setpoint:
+    address: home/thermostat/setpoint
+    messages:
+      setpoint:
+        summary: New target temperature, sent when someone turns the dial.
+        payload:
+          type: object
+          required: [target]
+          properties:
+            target:
+              type: number
+              format: float
+            mode:
+              enum: [heat, cool, "off"]
+  everything:
+    address: home/{rest}
+    messages:
+      any:
+        contentType: text/plain
+        payload:
+          type: string
+        examples:
+          - payload: "21.5"
+operations:
+  publishReading:
+    action: send
+    channel: {$ref: '#/channels/temperature'}
+    messages: [{$ref: '#/channels/temperature/messages/reading'}]
+    tags: [{name: Room sensor}]
+    x-rate: every 30 s
+    bindings:
+      mqtt: {qos: 1, retain: true}
+  thermostatReceivesReading:
+    action: receive
+    channel: {$ref: '#/channels/temperature'}
+    x-device: Thermostat
+    bindings:
+      mqtt: {qos: 1}
+  dialSendsSetpoint:
+    action: send
+    channel: {$ref: '#/channels/setpoint'}
+    x-device: Dial
+    bindings:
+      mqtt: {qos: 2}
+  thermostatReceivesSetpoint:
+    action: receive
+    channel: {$ref: '#/channels/setpoint'}
+    x-device: Thermostat
+  loggerSubscribes:
+    action: receive
+    channel: {$ref: '#/channels/everything'}
+    x-device: Logger
+components:
+  messages:
+    reading:
+      description: Room temperature in °C.
+      payload:
+        $ref: '#/components/schemas/reading'
+  schemas:
+    reading:
+      type: object
+      required: [t, at]
+      properties:
+        t: {type: integer, minimum: -32768, maximum: 32767}
+        at: {type: string, format: date-time}
+        battery: {type: integer, minimum: 0, maximum: 255}
